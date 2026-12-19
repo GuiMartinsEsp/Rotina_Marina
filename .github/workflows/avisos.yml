@@ -1,0 +1,44 @@
+name: Avisos das atividades
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/avisos
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: .github/avisos/package-lock.json
+      - run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: .github/avisos
+      - run: node enviar.mjs
+        working-directory: .github/avisos
+        env:
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+          DATA_REPO: GuiMartinsEsp/Rotina_Marina_data
+          TZ_ROTINA: America/Sao_Paulo
+          APP_URL: https://guimartinsesp.github.io/Rotina_Marina/
+      # O GitHub desliga tarefas agendadas de repositórios públicos sem atividade por
+      # 60 dias. Reativar o próprio workflow a cada execução mantém os avisos ligados.
+      - name: Manter o agendamento ativo
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/avisos.yml/enable" || true
+        env:
+          GH_TOKEN: ${{ github.token }}

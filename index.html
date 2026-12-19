@@ -51,6 +51,7 @@ header .wrap{padding-bottom:0}
 .d.sel span{color:#9fd26a}
 .d.sel i{background:#9fd26a}
 .nav{width:30px;height:44px;display:grid;place-items:center;color:#0f140c;border-radius:12px}
+@media (max-width:420px){.top{gap:6px}.top .ib{width:40px;height:40px;border-radius:14px}}
 </style>
 <header>
  <div class="wrap">
@@ -58,6 +59,7 @@ header .wrap{padding-bottom:0}
   <div class="top">
    <h1 id="title">Hoje<small id="subtitle"></small></h1>
    <button class="ib" id="btnSync" aria-label="Sincronizar"><svg class="i" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/></svg><span class="sd" id="syncDot"></span></button>
+   <button class="ib" id="btnAv" aria-label="Avisos"><svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"/></svg><span class="sd" id="avDot"></span></button>
    <button class="ib" id="btnSearch" aria-label="Buscar tarefa"><svg class="i" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14 M20 20l-4-4"/></svg></button>
    <button class="ib" id="btnToday" aria-label="Ir para hoje"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
    <button class="ib" id="btnInbox" aria-label="Caixa de entrada"><svg class="i" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v6H4z M4 13h5l1 2h4l1-2h5"/></svg><span class="n" id="inboxN" hidden></span></button>
@@ -328,6 +330,16 @@ textarea{min-height:70px;resize:vertical}
   <p class="empty" style="margin:0;text-align:start;color:var(--mut)">Crie a chave em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained tokens</a>: só o repositório dos dados, permissão <b>Contents: Read and write</b>. A chave fica guardada só neste aparelho.</p>
   <p id="syMsg" style="margin:0;font-weight:800"></p>
   <div class="acts"><button type="submit" class="ok" id="syGo">Conectar</button><button type="button" class="sec" id="sySkip">Agora não</button><button type="button" class="sec del" id="syOff" hidden>Desconectar</button></div>
+ </form>
+</dialog>
+
+<dialog id="avDlg" aria-labelledby="avT">
+ <form class="sh" id="avForm" method="dialog">
+  <div class="shh"><h3 id="avT">Avisos das atividades</h3><button type="button" class="x" data-close aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="empty" style="margin:0;text-align:start" id="avInfo"></p>
+  <div><span class="lbl">Avisar quanto tempo antes</span><div class="opts" id="avLead"></div></div>
+  <p id="avMsg" style="margin:0;font-weight:800"></p>
+  <div class="acts"><button type="submit" class="ok" id="avOn">Ativar avisos neste aparelho</button><button type="button" class="sec" id="avTest" hidden>Testar aviso</button><button type="button" class="sec del" id="avOff" hidden>Desativar</button></div>
  </form>
 </dialog>
 
@@ -775,6 +787,72 @@ $('syForm').addEventListener('submit',async e=>{e.preventDefault();
 syncStatus(SYNC.cfg?'Conectado':'');
 if(SYNC.cfg)setTimeout(syncPull,300);
 else if(!localStorage.getItem(SYNC_SKIP))setTimeout(syncDialog,600);
+
+/* ---- avisos (Web Push) ---- */
+const VAPID_PUB='BAXCrBlMXdPZQvMeh-fGbvja2c7CsDCEX4l65rdl58xqTwp6ODRrMIa92iVqkg9UG2Z2Q8gxyVFXip_cpRehEnM',AV_KEY='marina.push',AV_LEADS=[5,10,15,30,60];
+const AV={lead:15};
+try{Object.assign(AV,JSON.parse(localStorage.getItem(AV_KEY))||{})}catch{}
+const avOn=()=>!!AV.endpoint;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function avStore(){try{if(AV.endpoint)localStorage.setItem(AV_KEY,JSON.stringify(AV));else localStorage.removeItem(AV_KEY)}catch{}}
+function avDot(){const d=$('avDot');if(d)d.className='sd'+(avOn()?' on':'')}
+function b64u(k){const b=atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function devName(){const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad/.test(u)||isIOS?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Aparelho')+' · '+new Date().toLocaleDateString('pt-BR')}
+async function pushFile(mut){
+ const c=SYNC.cfg,u=ghUrl(c)+'/contents/push.json';
+ for(let i=0;i<3;i++){
+  const r=await fetch(u,{headers:ghHead(c),cache:'no-store'});let sha=null,data={lead:15,subs:[]};
+  if(r.ok){const j=await r.json();sha=j.sha;try{data=JSON.parse(b64dec(j.content))}catch{}}else if(r.status!==404)throw ghErr(r);
+  data=mut(data);const body={message:'Avisos: '+devName(),content:b64enc(JSON.stringify(data,null,1))};if(sha)body.sha=sha;
+  const w=await fetch(u,{method:'PUT',headers:ghHead(c,{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+  if(w.ok)return data;if(w.status!==409&&w.status!==422)throw ghErr(w);
+ }
+ throw new Error('conflito');
+}
+const addSub=(sub,lead)=>d=>{const j=sub.toJSON();d.subs=(d.subs||[]).filter(x=>x.endpoint!==j.endpoint&&x.endpoint!==AV.endpoint);d.subs.push({endpoint:j.endpoint,keys:j.keys,device:devName(),addedAt:Date.now()});d.lead=lead;return d};
+function avDraw(){
+ const info=$('avInfo'),on=$('avOn');let msg='',can=true;
+ if(!SYNC.cfg){msg='Conecte primeiro a sincronização (o botão da nuvem). É por ela que os avisos ficam sabendo das suas atividades.';can=false}
+ else if(isIOS&&!isApp){msg='No iPhone, os avisos só funcionam com o app instalado. No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início", e abra o app pelo ícone.';can=false}
+ else if(!pushOk()){msg='Este navegador não recebe avisos.';can=false}
+ else if(Notification.permission==='denied'){msg='Os avisos estão bloqueados para este app. Libere em Ajustes, Notificações, Rotina, e volte aqui.';can=false}
+ else if(avOn())msg=`Ativado neste aparelho. Você recebe um aviso ${AV.lead} min antes de cada atividade com horário. Às vezes ele chega alguns minutos atrasado.`;
+ else msg='Receba um aviso no celular antes de cada atividade com horário, mesmo com o app fechado.';
+ info.textContent=msg;
+ $('avLead').innerHTML=AV_LEADS.map(m=>`<button type="button" data-lead="${m}" aria-pressed="${AV.lead===m}">${m} min</button>`).join('');
+ on.hidden=avOn()||!can;on.disabled=false;$('avTest').hidden=$('avOff').hidden=!avOn();
+}
+function avDialog(){$('avMsg').textContent='';avDraw();$('avDlg').showModal()}
+$('btnAv').onclick=avDialog;
+$('avLead').onclick=async e=>{const b=e.target.closest('[data-lead]');if(!b)return;AV.lead=+b.dataset.lead;avStore();avDraw();
+ if(avOn()&&SYNC.cfg){$('avMsg').textContent='Salvando…';try{await pushFile(d=>{d.lead=AV.lead;return d});$('avMsg').textContent='Salvo.'}catch{$('avMsg').textContent='Não consegui salvar. Tente de novo.'}}};
+$('avForm').addEventListener('submit',async e=>{e.preventDefault();if(avOn()){$('avDlg').close();return}
+ const msg=$('avMsg'),on=$('avOn');on.disabled=true;msg.textContent='Ativando…';
+ try{
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){msg.textContent='Sem permissão para avisos. Libere em Ajustes, Notificações, Rotina.';avDraw();return}
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+  await pushFile(addSub(sub,AV.lead));
+  AV.endpoint=sub.endpoint;avStore();avDot();avDraw();msg.textContent='Pronto! Os avisos estão ativados.';
+ }catch(err){console.error(err);msg.textContent=err&&err.status===401?'O GitHub recusou a chave da sincronização.':'Não consegui ativar. Confira a internet e tente de novo.';on.disabled=false}
+});
+$('avTest').onclick=async()=>{try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Teste da Rotina',{body:'Os avisos aparecem assim neste aparelho.',icon:'icons/icon-192.png',tag:'teste'});$('avMsg').textContent='Aviso de teste enviado.'}catch{$('avMsg').textContent='Não consegui mostrar o aviso.'}};
+$('avOff').onclick=async()=>{const msg=$('avMsg');msg.textContent='Desativando…';const ep=AV.endpoint;
+ try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch{}
+ try{if(SYNC.cfg)await pushFile(d=>{d.subs=(d.subs||[]).filter(x=>x.endpoint!==ep);return d})}catch{}
+ delete AV.endpoint;avStore();avDot();avDraw();msg.textContent='Avisos desativados neste aparelho.'};
+// a inscrição pode mudar sozinha (o iPhone às vezes renova); confere ao abrir o app
+async function avCheck(){
+ if(!avOn()||!SYNC.cfg||!pushOk()||Notification.permission!=='granted')return;
+ try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+  if(sub.endpoint!==AV.endpoint){await pushFile(addSub(sub,AV.lead));AV.endpoint=sub.endpoint;avStore()}
+ }catch(e){console.warn('avisos',e)}
+}
+avDot();setTimeout(avCheck,3000);
 
 /* ---- boot ---- */
 function goLocal(){ if(mode==='db')return; mode='local'; if(!tasks){tasks=SEED.map(x=>({...x}));lsSet('marina.tasks',tasks)} render() }
