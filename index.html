@@ -233,6 +233,9 @@ input[type=text],input[type=password],input[type=date],input[type=time],textarea
 textarea{min-height:70px;resize:vertical}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
+.durStep{display:flex;align-items:center;gap:10px;margin-top:10px}
+.durStep b{flex:1;text-align:center;font-size:17px;font-weight:800}
+.durStep button{padding:8px 14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);font-weight:800;font-size:14px;min-height:40px}
 .opts button{padding:8px 13px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);font-weight:800;font-size:14px;min-height:40px}
 .opts button:not(.sw)[aria-pressed=true]{background:var(--g2);color:var(--bg);border-color:var(--g2)}
 .sw{width:40px;height:40px;border-radius:50%;background:var(--c);display:grid;place-items:center;color:#fff}
@@ -274,7 +277,8 @@ textarea{min-height:70px;resize:vertical}
   <div id="schedBox" style="display:flex;flex-direction:column;gap:16px">
    <div class="two"><label><span class="lbl">Dia</span><input type="date" id="fDay"></label><label id="startL"><span class="lbl">Início</span><input type="time" id="fStart" step="300"></label></div>
    <div class="tog"><span>Dia inteiro</span><input type="checkbox" id="fAll"></div>
-   <div id="durBox"><span class="lbl">Duração</span><div class="opts" id="durs"></div></div>
+   <div id="durBox"><span class="lbl">Duração</span><div class="opts" id="durs"></div>
+    <div class="durStep"><button type="button" data-dstep="-1" aria-label="Diminuir 30 minutos">−30 min</button><b id="durVal"></b><button type="button" data-dstep="1" aria-label="Aumentar 30 minutos">+30 min</button></div></div>
   </div>
   <div><span class="lbl">Cor</span><div class="opts" id="cols"></div></div>
   <div><span class="lbl">Ícone</span><div class="icons" id="icons"></div></div>
@@ -353,7 +357,7 @@ const ICONS={bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',cart:'M3 4h2l2.4 1
 const PICK=['check','nosmoke','noalc','zen','bell','study','book','laptop','people','chat','phone','cart','home','leaf','car','weight','run','walk','coffee','cake','gift','heart','money','music','box','star'];
 const COLORS=['#3f5623','#557234','#4ea56b','#2e7d5b','#7f9c74','#8fa83a','#8b446a','#51aaf2','#d64545','#d9a400'];
 const AREAS=[['trabalho','Trabalho'],['saude','Saúde'],['familia','Família'],['casa','Casa'],['pessoal','Pessoal']];
-const DURS=[15,30,45,60,90,120,180];
+const DURS=[15,30,45,60,90,120,180,240,360,480,720];
 const WD=['dom','seg','ter','qua','qui','sex','sáb'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -489,6 +493,7 @@ function drawEditor(){
  $('schedBox').style.display=$('fSched').checked?'flex':'none';
  $('startL').style.visibility=$('fAll').checked?'hidden':'';
  $('durBox').style.display=$('fAll').checked?'none':'';
+ $('durVal').textContent=fdur(d.dur);
  $('durs').innerHTML=DURS.map(m=>`<button type="button" data-dur="${m}" aria-pressed="${d.dur===m}">${fdur(m)}</button>`).join('');
  const cs=COLORS.includes(d.color)?COLORS:[...COLORS,d.color];
  $('cols').innerHTML=cs.map(c=>`<button type="button" class="sw" style="--c:${esc(c)}" data-col="${esc(c)}" aria-pressed="${d.color===c}" aria-label="Cor ${esc(c)}">${d.color===c?ico('check'):''}</button>`).join('');
@@ -511,6 +516,7 @@ $('form').addEventListener('submit',e=>{
 $('sheet').addEventListener('click',e=>{
  const b=e.target.closest('button,input[type=checkbox]'); if(!b||!draft)return; const ds=b.dataset;
  if(ds.dur){draft.dur=+ds.dur;drawEditor()}
+ else if(ds.dstep){const v=draft.dur||30;draft.dur=ds.dstep>0?Math.min(1440,Math.floor(v/30)*30+30):(v<=30?15:Math.ceil(v/30)*30-30);drawEditor()}
  else if(ds.farea){draft.area=ds.farea;drawEditor()}
  else if(ds.col){draft.color=ds.col;drawEditor()}
  else if(ds.ico){draft.icon=ds.ico;drawEditor()}
