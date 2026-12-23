@@ -68,10 +68,22 @@ const enviados = estado.data?.enviados || {};
 const hoje = diaLocal(NOW), ontem = diaLocal(NOW - 864e5), amanha = diaLocal(NOW + 864e5);
 
 const pendentes = [];
+if (process.env.TESTE === 'true') {
+  pendentes.push({ chave: null, payload: { title: 'Teste dos avisos', body: 'Se você está vendo isto, os avisos da Rotina funcionam.', tag: 'teste', url: APP_URL } });
+}
+// atividades de dia inteiro: um aviso na hora de acordar
+const acordar = Number.isFinite(+dados.data?.anchors?.wake) ? +dados.data.anchors.wake : 420;
 for (const t of dados.data?.tasks || []) {
-  if (!t || t.done || t.allDay || !t.day || typeof t.start !== 'number') continue;
+  if (!t || t.done || !t.day || t.notify === false) continue;
   if (t.day !== hoje && t.day !== amanha && t.day !== ontem) continue;
-  if (t.notify === false) continue;
+  if (t.allDay) {
+    const chave = `${t.id}|${t.day}|dia`;
+    const ini = instante(t.day, acordar);
+    if (enviados[chave] || NOW < ini - 2 * 60000 || NOW > ini + 4 * 3600000) continue;
+    pendentes.push({ chave, payload: { title: t.title || 'Atividade', body: 'Hoje, o dia todo', tag: chave, url: APP_URL } });
+    continue;
+  }
+  if (typeof t.start !== 'number') continue;
   const chave = `${t.id}|${t.day}|${t.start}`;
   if (enviados[chave]) continue;
   const ini = instante(t.day, t.start);
@@ -101,7 +113,7 @@ for (const p of pendentes) {
       console.log(`Falha ao enviar para ${s.device || 'aparelho'}: ${e.statusCode || ''} ${e.body || e.message}`);
     }
   }
-  if (ok || mortos.size === subs.length) { enviados[p.chave] = NOW; mudou = true; }
+  if (p.chave && (ok || mortos.size === subs.length)) { enviados[p.chave] = NOW; mudou = true; }
   console.log(`Aviso "${p.payload.title}" (${p.payload.body}) enviado para ${ok} aparelho(s).`);
 }
 
