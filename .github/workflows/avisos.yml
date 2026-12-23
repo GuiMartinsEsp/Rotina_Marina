@@ -3,7 +3,14 @@ name: Avisos das atividades
 on:
   schedule:
     - cron: '*/5 * * * *'
+  # também roda quando chamado de fora (cron-job.org a cada 5 min), porque o
+  # agendador do GitHub atrasa horas em repositórios com pouco movimento
   workflow_dispatch:
+    inputs:
+      teste:
+        description: Mandar um aviso de teste agora
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,10 +42,10 @@ jobs:
           DATA_REPO: GuiMartinsEsp/Rotina_Marina_data
           TZ_ROTINA: America/Sao_Paulo
           APP_URL: https://guimartinsesp.github.io/Rotina_Marina/
+          TESTE: ${{ inputs.teste }}
       # O GitHub desliga tarefas agendadas de repositórios públicos sem atividade por
       # 60 dias. Reativar o próprio workflow a cada execução mantém os avisos ligados.
       - name: Manter o agendamento ativo
-        if: github.event_name == 'schedule'
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/avisos.yml/enable" || true
         env:
           GH_TOKEN: ${{ github.token }}
