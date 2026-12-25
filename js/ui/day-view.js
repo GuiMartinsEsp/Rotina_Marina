@@ -2,7 +2,7 @@ import { addDays, nowMinutes, toClock, fromClock, today } from '../domain/dates.
 import { createTask, endOf, overdueTasks, planDay } from '../domain/day-plan.js';
 import { formatDuration } from '../domain/duration.js';
 import { plural } from '../domain/text.js';
-import { ageOn, birthdaysOn, birthdayTitle, holidayOn } from '../domain/calendar.js';
+import { ageOn, birthdaysOn, birthdayTitle, holidayOn, isOurDay } from '../domain/calendar.js';
 import { data, find, put, putAll, setBlock } from '../store.js';
 import { $, esc, onAction, progressRing } from './dom.js';
 import { onSwipe } from './gestures.js';
@@ -43,6 +43,7 @@ const notices = () => {
   });
   const late = view.day === today() ? overdueTasks(data.tasks).length : 0;
   return [
+    isOurDay(view.day) && notice('us', 'heart', 'Nosso dia'),
     holiday && notice('holiday', 'star', holiday.name, holiday.optional ? 'Ponto facultativo' : 'Feriado nacional'),
     ...birthdays,
     late && `<div class="notice late"><span>${plural(late, 'tarefa atrasada', 'tarefas atrasadas')}</span><button type="button" data-bring-late>Trazer para hoje</button></div>`,

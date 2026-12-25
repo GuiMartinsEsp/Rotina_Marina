@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { birthdaysOn, easterOf, holidayOn, nextBirthday } from '../js/domain/calendar.js';
+import { birthdaysOn, easterOf, holidayOn, isOurDay, nextBirthday } from '../js/domain/calendar.js';
 import { mondayOf, relativeDetail, relativeName, shortDate, weekOf } from '../js/domain/dates.js';
 import { formatDuration, parseDuration } from '../js/domain/duration.js';
 
@@ -10,6 +10,10 @@ test('Páscoa e feriados móveis', () => {
   assert.equal(holidayOn('2027-02-09').optional, true);
   assert.equal(holidayOn('2026-12-25').name, 'Natal');
   assert.equal(holidayOn('2026-12-22'), null);
+});
+test('Nosso dia é todo dia 12, e só ele', () => {
+  assert.equal(isOurDay('2027-01-12'), true);
+  assert.equal(isOurDay('2026-12-11'), false);
 });
 test('aniversário de 29/02 cai em 28/02 fora do ano bissexto', () => {
   const b = { name: 'Ana', md: '02-29' };

@@ -32,6 +32,8 @@ const holidaysOf = year => {
   return list;
 };
 export const holidayOn = day => holidaysOf(+day.slice(0, 4))[day] || null;
+/** Todo dia 12 é o "Nosso dia" do casal. */
+export const isOurDay = day => day.endsWith('-12');
 
 const isLeap = y => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
 const dateInYear = (md, y) => `${y}-${md === '02-29' && !isLeap(y) ? '02-28' : md}`;

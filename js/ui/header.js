@@ -1,10 +1,11 @@
 import { addDays, formatDate, inlineDate, longDate, relativeDetail, relativeName, today, weekOf, WEEKDAYS, parseYmd } from '../domain/dates.js';
-import { birthdaysOn, birthdayTitle } from '../domain/calendar.js';
+import { birthdaysOn, birthdayTitle, isOurDay } from '../domain/calendar.js';
 import { inboxTasks } from '../domain/day-plan.js';
 import { currentWeek, isPlanSaved } from './food-state.js';
 import { data } from '../store.js';
 import { $, esc, onAction } from './dom.js';
 import { onSwipe } from './gestures.js';
+import { icon } from './icons.js';
 import { goToDay, view } from './view-state.js';
 
 const headings = {
@@ -20,10 +21,10 @@ const headings = {
 const dayButton = day => {
   const pending = data.tasks.filter(t => t.day === day && !t.done);
   const birthdays = birthdaysOn(data.bdays, day);
-  // aniversário por último, para ficar por cima quando as bolinhas se sobrepõem
-  const dots = pending.map(t => `<i style="--c:${esc(t.color)}"></i>`).join('') + '<i class="bd"></i>'.repeat(birthdays.length);
+  // aniversário e coração por último, para ficarem por cima quando as bolinhas se sobrepõem
+  const dots = pending.map(t => `<i style="--c:${esc(t.color)}"></i>`).join('') + '<i class="bd"></i>'.repeat(birthdays.length) + (isOurDay(day) ? `<i class="us">${icon('heart')}</i>` : '');
   const selected = day === view.day;
-  const label = longDate(day) + (pending.length ? ', com pendências' : '') + birthdays.map(b => `, ${birthdayTitle(b)}`).join('');
+  const label = longDate(day) + (isOurDay(day) ? ', Nosso dia' : '') + (pending.length ? ', com pendências' : '') + birthdays.map(b => `, ${birthdayTitle(b)}`).join('');
   return `<button type="button" class="d${selected ? ' sel' : ''}${day === today() ? ' tod' : ''}" data-day="${day}" aria-label="${esc(label)}"${selected ? ' aria-current="date"' : ''}>
     <span>${WEEKDAYS[parseYmd(day).getDay()]}</span><b>${parseYmd(day).getDate()}</b><span class="evs">${dots}</span></button>`;
 };

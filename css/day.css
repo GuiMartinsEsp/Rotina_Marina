@@ -4,6 +4,8 @@
 .notice .pill{width:36px;height:36px;margin-left:-6px;border-radius:12px}
 .holiday{background:light-dark(#e2eed8,#1f2c18);color:light-dark(#2f4a1c,#bfe0a6);--c:var(--g)}
 .bday{background:light-dark(#fbf0cf,#3a3216);color:light-dark(#624700,#f3d98a);--c:#a87b00}
+.us{background:light-dark(#fde4e6,#3b1a1e);color:light-dark(#8f1626,#f7b6bd);--c:light-dark(#fff,#57232a)}
+.us .pill svg{fill:#e0243a;stroke:#e0243a}
 .late{background:light-dark(#fbe9dd,#38241a);color:light-dark(#82370f,#f3bd9b)}
 .late button{background:var(--alert-fill);color:#fff;border-radius:var(--r-s);padding:0 14px;font-weight:800;min-height:var(--tap)}
 
