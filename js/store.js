@@ -1,5 +1,3 @@
-import { withTripColor } from './domain/trips.js';
-
 // Dados do app: ficam no aparelho (localStorage) e viram um único arquivo na sincronização.
 // Os nomes das chaves e o formato do snapshot são lidos também pelos widgets: não mude sem migrar.
 const KEYS = {
@@ -23,9 +21,10 @@ export const writeLocal = (key, value) => {
 };
 
 export const data = Object.fromEntries(Object.entries(KEYS).map(([name, key]) => [name, readLocal(key, DEFAULTS[name])]));
-// sem mexer no savedAt: abrir o app não pode passar na frente do que foi editado em outro aparelho
-const colorTrips = () => { data.tasks = data.tasks.map(withTripColor); };
-colorTrips();
+// Em 25/12/2026 uma versão pintou viagens de cinza por engano: volta ao verde padrão, sem mexer no savedAt.
+// shortcut: roda a cada abertura, apagar quando os aparelhos já tiverem sincronizado sem esse cinza
+const undoGrayTrips = () => { data.tasks = data.tasks.map(t => (t.color === '#6f756e' ? { ...t, color: '#557234' } : t)); };
+undoGrayTrips();
 
 const changeListeners = new Set();
 const editListeners = new Set();
@@ -55,7 +54,6 @@ export const putAll = (collection, items) => {
     return next || x;
   });
   data[collection] = [...kept, ...incoming.values()];
-  if (collection === 'tasks') colorTrips();
   commit(collection);
 };
 export const put = (collection, item) => putAll(collection, [item]);
@@ -78,7 +76,7 @@ export const adopt = remote => {
     const isList = Array.isArray(DEFAULTS[name]);
     if (isList) data[name] = Array.isArray(remote[name]) ? remote[name] : [];
     else if (remote[name]) data[name] = remote[name];
-    if (name === 'tasks') colorTrips();
+    if (name === 'tasks') undoGrayTrips();
     writeLocal(KEYS[name], data[name]);
   }
   writeLocal(SAVED_AT, remote.savedAt || Date.now());
