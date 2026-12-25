@@ -38,6 +38,6 @@ const PATHS = {
 };
 /** Ícones e cores que a pessoa pode escolher. */
 export const ICON_CHOICES = ['check', 'nosmoke', 'noalc', 'zen', 'bell', 'study', 'book', 'laptop', 'people', 'chat', 'phone', 'cart', 'home', 'leaf', 'car', 'weight', 'run', 'walk', 'coffee', 'cake', 'gift', 'heart', 'money', 'music', 'box', 'star'];
-export const COLOR_CHOICES = ['#3f5623', '#557234', '#4ea56b', '#2e7d5b', '#7f9c74', '#8fa83a', '#8b446a', '#51aaf2', '#d64545', '#d9a400'];
+export const COLOR_CHOICES = ['#3f5623', '#557234', '#4ea56b', '#2e7d5b', '#7f9c74', '#8fa83a', '#8b446a', '#51aaf2', '#d64545', '#d9a400', '#6f756e'];
 
 export const icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name] || PATHS.check}"/></svg>`;

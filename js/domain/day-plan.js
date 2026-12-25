@@ -2,10 +2,11 @@
 import { today, nowMinutes } from './dates.js';
 
 const MIN_GAP = 15;
+export const DEFAULT_COLOR = '#557234';
 
 export const createTask = fields => ({
   id: crypto.randomUUID(), title: '', day: null, allDay: false, start: 480, dur: 30,
-  color: '#557234', icon: 'check', area: 'pessoal', done: false, notes: '', subs: [],
+  color: DEFAULT_COLOR, icon: 'check', area: 'pessoal', done: false, notes: '', subs: [],
   createdAt: Date.now(), ...fields,
 });
 
